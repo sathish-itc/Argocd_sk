@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sampleapp-appset
+  namespace: argocd
+spec:
+  generators:
+    - matrix:
+        generators:
+          # Cluster list
+          - list:
+              elements:
+                - cluster: https://kubernetes.default.svc
+                  appName: sampleapp-dev
+                - cluster: https://argocdcluster-dns-1zu360d2.hcp.ukwest.azmk8s.io:443
+                  appName: sampleapp-stage
+
+          # Namespace list
+          - list:
+              elements:
+                - namespace: dev
+                - namespace: preprod
+
+  template:
+    metadata:
+      name: "{{appName}}-{{namespace}}"
+    spec:
+      project: default
+
+      source:
+        repoURL: https://github.com/sathish-itc/simple-webapp-flask.git
+        targetRevision: master
+        path: helm
+
+      destination:
+        server: "{{cluster}}"
+        namespace: "{{namespace}}"
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
